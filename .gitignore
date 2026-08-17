@@ -1,0 +1,17 @@
+# Build directory
+build/
+bin/
+obj/
+*.exe
+*.o
+*.obj
+*.a
+*.lib
+
+# IDE & OS files
+.vscode/
+.vs/
+.idea/
+*.user
+.DS_Store
+Thumbs.db
