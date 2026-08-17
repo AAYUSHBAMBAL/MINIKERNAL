@@ -9,4 +9,5 @@ add_executable(MiniKERNAL
         src/process/process.cpp
         src/scheduler/Ready_queue.cpp
         src/scheduler/scheduler.cpp
+        src/shell/shell.cpp
 )
