@@ -15,6 +15,7 @@ A lightweight simulated Operating System Kernel built in modern **C++17** using 
 - **Process Management & PCB**: Tracking Process ID (PID), arrival time, burst time, remaining time, priority, and process states (`NEW`, `READY`, `RUNNING`, `WAITING`, `TERMINATED`).
 - **CPU Scheduling Queue**: Managing process state transitions and execution queues using a custom `Ready_queue` queue wrapper.
 - **FCFS CPU Scheduler**: Implementing First-Come, First-Served scheduling algorithm calculating start time, end time, turnaround time, waiting time, and response time.
+- **Edge Case Verification Suite**: Comprehensive test suite covering Idle CPU, Equal Arrival, Single Process, During Execution Arrival, and Empty Queue scenarios.
 - **Modular CMake Build Architecture**: Structuring C++ subsystems into clean, decoupled components.
 
 ---
@@ -28,7 +29,7 @@ minikernel/
 ├── .gitignore                  # Git ignore rules
 │
 ├── src/
-│   ├── main.cpp                # Execution entry point & test runner
+│   ├── main.cpp                # Execution entry point & test checklist runner
 │   │
 │   ├── kernal/
 │   │   ├── kernal.h            # Kernel header definition
@@ -81,32 +82,30 @@ minikernel/
 
 ---
 
-## 📊 Sample Execution Output
+## 📊 FCFS Test Checklist & Output Matrix
+
+| Test Case | Input Processes | Expected Order | Total Time | Avg WT | Avg TAT | Avg RT | Status |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **Idle CPU** | `P1(3,5)` | `P1` | 8 | 0.00 | 5.00 | 0.00 | `[PASS]` |
+| **Equal Arrival** | `P1(0,5), P2(0,3), P3(0,2)` | `P1->P2->P3` | 10 | 4.33 | 7.67 | 4.33 | `[PASS]` |
+| **Single** | `P1(0,7)` | `P1` | 7 | 0.00 | 7.00 | 0.00 | `[PASS]` |
+| **During Execution** | `P1(0,10), P2(2,3), P3(4,2)` | `P1->P2->P3` | 15 | 5.67 | 10.67 | 5.67 | `[PASS]` |
+| **Empty** | `None` | `None` | 0 | 0.00 | 0.00 | 0.00 | `[PASS]` |
 
 ```text
-=================================================================================
-                        MiniKernel - FCFS CPU Scheduler                          
-=================================================================================
-
-[+] Kernel Status: kernal is running on port 1111
-
-[+] Loading Processes into Scheduler...
-Total Processes Loaded: 4
-
-[+] Executing First-Come, First-Served (FCFS) Scheduling...
-
----------------------------------------------------------------------------------
-PID     Arrival     Burst     Start     End       Turnaround    Waiting   Response  
----------------------------------------------------------------------------------
-1       0           5         0         5         5             0         0         
-2       1           3         5         8         7             4         4         
-3       2           8         8         16        14            6         6         
-4       3           6         16        22        19            13        13        
----------------------------------------------------------------------------------
-Total Simulation Time : 22 units
-Average Waiting Time  : 5.75 units
-Average Turnaround    : 11.25 units
-=================================================================================
+====================================================================================================
+                                  COMPACT FCFS TEST CHECKLIST MATRIX                                 
+====================================================================================================
+Test              Processes                   Order           Total Time  Avg WT    Avg TAT   Avg RT    Status  
+----------------------------------------------------------------------------------------------------
+Idle CPU          P1(3,5)                     P1              8           0.00      5.00      0.00      [PASS]  
+Equal Arrival     P1(0,5), P2(0,3), P3(0,2)   P1->P2->P3      10          4.33      7.67      4.33      [PASS]  
+Single            P1(0,7)                     P1              7           0.00      7.00      0.00      [PASS]  
+During Execution  P1(0,10), P2(2,3), P3(4,2)  P1->P2->P3      15          5.67      10.67     5.67      [PASS]  
+Empty             None                        None            0           0.00      0.00      0.00      [PASS]  
+====================================================================================================
+ Final Summary: 5 / 5 Test Cases Passed!
+====================================================================================================
 ```
 
 ---
