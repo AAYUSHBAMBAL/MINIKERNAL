@@ -1,5 +1,6 @@
 #include <iostream>
 #include <iomanip>
+#include "kernal/kernal.h"
 #include "process/process.h"
 #include "scheduler/scheduler.h"
 
@@ -13,6 +14,11 @@ void printHeader()
 int main()
 {
     printHeader();
+
+    // Initialize Kernel module
+    std::cout << "[+] Kernel Status: ";
+    kernal();
+    std::cout << "\n\n";
 
     // 1. Instantiate CPU Scheduler
     scheduler cpuScheduler;

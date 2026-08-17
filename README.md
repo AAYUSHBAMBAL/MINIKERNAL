@@ -11,8 +11,10 @@ A lightweight simulated Operating System Kernel built in modern **C++17** using 
 ## 📌 Project Overview
 
 **MiniKernel** is a simulated operating system kernel designed to demonstrate core OS concepts such as:
+- **Kernel Subsystem**: Kernel initialization and port monitoring (`kernal.h`/`kernal.cpp`).
 - **Process Management & PCB**: Tracking Process ID (PID), arrival time, burst time, remaining time, priority, and process states (`NEW`, `READY`, `RUNNING`, `WAITING`, `TERMINATED`).
-- **CPU Scheduling Queue**: Managing process state transitions and execution queues using a `Ready_queue`.
+- **CPU Scheduling Queue**: Managing process state transitions and execution queues using a custom `Ready_queue` queue wrapper.
+- **FCFS CPU Scheduler**: Implementing First-Come, First-Served scheduling algorithm calculating start time, end time, turnaround time, waiting time, and response time.
 - **Modular CMake Build Architecture**: Structuring C++ subsystems into clean, decoupled components.
 
 ---
@@ -38,7 +40,9 @@ minikernel/
 │   │
 │   └── scheduler/
 │       ├── Ready_queue.h       # Ready Queue data structure declaration
-│       └── Ready_queue.cpp     # Ready Queue methods (push, pop, display)
+│       ├── Ready_queue.cpp     # Ready Queue methods (push, pop, display)
+│       ├── scheduler.h         # CPU Scheduler class & result structures
+│       └── scheduler.cpp       # FCFS scheduling implementation
 ```
 
 ---
@@ -80,29 +84,29 @@ minikernel/
 ## 📊 Sample Execution Output
 
 ```text
-=========================================
-       MiniKernel - Ready Queue Test     
-=========================================
+=================================================================================
+                        MiniKernel - FCFS CPU Scheduler                          
+=================================================================================
 
---- Adding Processes to Ready Queue ---
-Adding P1 (PID: 1, Burst: 5, Priority: 2)...
-Adding P2 (PID: 2, Burst: 3, Priority: 1)...
-Adding P3 (PID: 3, Burst: 8, Priority: 4)...
+[+] Kernel Status: kernal is running on port 1111
 
---- Displaying Ready Queue ---
-Ready Queue (Size: 3): [ P1(Burst:5, Prio:2) P2(Burst:3, Prio:1) P3(Burst:8, Prio:4) ]
+[+] Loading Processes into Scheduler...
+Total Processes Loaded: 4
 
---- Processing Queue (FIFO Execution) ---
-Executing P1 | State: RUNNING | Burst Time: 5 | Priority: 2
-Ready Queue (Size: 2): [ P2(Burst:3, Prio:1) P3(Burst:8, Prio:4) ]
-Executing P2 | State: RUNNING | Burst Time: 3 | Priority: 1
-Ready Queue (Size: 1): [ P3(Burst:8, Prio:4) ]
-Executing P3 | State: RUNNING | Burst Time: 8 | Priority: 4
-Ready Queue (Size: 0): [Empty]
+[+] Executing First-Come, First-Served (FCFS) Scheduling...
 
-=========================================
- Ready Queue testing completed cleanly!  
-=========================================
+---------------------------------------------------------------------------------
+PID     Arrival     Burst     Start     End       Turnaround    Waiting   Response  
+---------------------------------------------------------------------------------
+1       0           5         0         5         5             0         0         
+2       1           3         5         8         7             4         4         
+3       2           8         8         16        14            6         6         
+4       3           6         16        22        19            13        13        
+---------------------------------------------------------------------------------
+Total Simulation Time : 22 units
+Average Waiting Time  : 5.75 units
+Average Turnaround    : 11.25 units
+=================================================================================
 ```
 
 ---
