@@ -1,127 +1,213 @@
-# MiniKernel — Week-Based Roadmap (4 Versions, ~8 Weeks)
+# 🧠 OFFICIAL MiniKERNAL MASTER ROADMAP
 
-Condensed from the original 8-stage plan into **4 versions**, mapped to weeks. Each version bundles related OS concepts together so you're not context-switching every week, and each one is explicitly tagged with the DSA/OOP/OS concept it's built to showcase — since the whole point of this project is proving core CS depth, not shipping features for their own sake.
+This document contains the single, frozen, master development roadmap for **MiniKERNAL**. All development follows this exact sequence. Every new subsystem naturally builds on and depends on concepts learned in earlier stages.
 
-**Rule stays the same:** don't start the next version until the current one runs cleanly and you can explain every line of it out loud.
+```text
+                         MINIKERNAL
+                             │
+                             ↓
+                    ┌─────────────────┐
+                    │ V1 PROCESS + CPU│
+                    └────────┬────────┘
+                             ↓
+                    ┌─────────────────┐
+                    │ V2 PHYSICAL RAM │
+                    │    + VFS        │
+                    └────────┬────────┘
+                             ↓
+                    ┌─────────────────┐
+                    │ V3 VIRTUAL      │
+                    │    MEMORY       │
+                    │    + DEADLOCK   │
+                    └────────┬────────┘
+                             ↓
+                    ┌─────────────────┐
+                    │ V4 CONCURRENCY  │
+                    │ IPC + SYSCALLS  │
+                    │ + INTEGRATION   │
+                    └────────┬────────┘
+                             ↓
+                       FINAL KERNEL
+```
 
 ---
 
-## V1 — Process Simulation & Scheduling (Weeks 1–2)
+## 📌 Development Philosophy & Core Rule
 
-**Core CS focus:** OOP (inheritance/polymorphism), Queues, Priority Queues, CPU scheduling theory.
-
-**Week 1**
-- Build `Process` class, `Kernel` class, the command shell loop (`run`, `ps`, `exit`, `help`)
-- Implement `Scheduler` as an abstract base class
-- Implement FCFS as the first concrete scheduler
-- Get correct waiting time / turnaround time / response time output
-
-**Week 2**
-- Add SJF, SRTF, Round Robin, Priority scheduling as more `Scheduler` subclasses (this is where polymorphism actually earns its place — one interface, five algorithms)
-- Add `compare` command to run all algorithms on the same process set and show results side by side
-- Text Gantt chart output
-
-**User can do/see by end of V1:**
-```
-miniOS> run Calculator burst=5 priority=2
-miniOS> schedule --algo=SJF
-miniOS> compare
-```
-
-**Checkpoint before moving on:** all 5 algorithms give textbook-correct numbers on a known example (verify against a worked problem from an OS textbook).
+1. **Incremental Subsystem Building**: We do not jump ahead. We finish the current stage, test it, understand it, and only then move to the next stage.
+2. **Pedagogical Progression**: The goal is not merely adding features, but building a deep, coherent understanding of OS internals, Data Structures & Algorithms (DSA), and Object-Oriented Design (OOP).
+3. **Core CS Showcased**:
+   - **V1 (CPU & Processes)**: Polymorphism, Queues, Priority Queues, Context Switching.
+   - **V2 (RAM & VFS)**: Vectors, Memory Allocation Theory, N-ary Trees, HashMaps, Recursion.
+   - **V3 (Virtual Memory & Deadlock)**: Doubly Linked Lists + HashMaps ($O(1)$ LRU), Graphs, DFS Cycle Detection, Banker's Algorithm.
+   - **V4 (Concurrency & Syscalls)**: Real POSIX/C++ Threads, Mutexes, Condition Variables, IPC Message Queues, System Calls, Relational Persistence (SQLite).
 
 ---
 
-## V2 — Memory Manager & Filesystem (Weeks 3–4)
+## 🟢 V1 — PROCESS MANAGEMENT + CPU SCHEDULING
 
-**Core CS focus:** Trees, Hashmaps, Arrays/Vectors, memory allocation theory.
+**Goal**: Understand process lifecycles, PCBs, scheduling policies, preemption, context switching, and I/O blocking.
 
-**Week 3**
-- `MemoryManager` class simulating fixed-size RAM
-- First Fit / Best Fit / Worst Fit allocation strategies
-- `mem status` visualization, `kill` to free memory
-- Demonstrate and explain external fragmentation
+- [x] **V1.1 — Project Architecture**
+  - Establish `src/process/`, `src/scheduler/`, `src/shell/`, `src/gantt/`, `src/kernal/`.
+  - CMake build pipeline configuration.
+- [x] **V1.2 — Process / PCB Class**
+  - Attributes: PID, Arrival, Burst, Remaining, Priority, State, Start, End, Waiting, Turnaround, Response times.
+  - States: `NEW`, `READY`, `RUNNING`, `WAITING`, `TERMINATED`.
+- [x] **V1.3 — Ready Queue Subsystem**
+  - Custom wrapper around `std::queue<process>` for FIFO queue management.
+- [x] **V1.4 — Scheduler Interface (Polymorphism)**
+  - Abstract base class `Scheduler` with pure virtual `schedule()` method.
+- [x] **V1.5 — FCFS (First-Come, First-Served)**
+  - Non-preemptive scheduling by arrival time.
+- [x] **V1.6 — SJF (Shortest Job First)**
+  - Non-preemptive scheduling by initial burst time.
+- [x] **V1.7 — SRTF (Shortest Remaining Time First)**
+  - Preemptive scheduling by shortest remaining burst time at each clock tick.
+- [x] **V1.8 — Round Robin (RR)**
+  - Preemptive time-sliced scheduling with configurable Time Quantum.
+- [x] **V1.9 — Priority Scheduling**
+  - Non-preemptive scheduling driven by process priority.
+- [ ] **V1.10 — CPU Context Switching ⭐**
+  - Track `from_pid`, `to_pid`, switch timestamp, and context-switch overhead cost.
+- [ ] **V1.11 — Process Blocking / I/O Simulation**
+  - Activate `WAITING` state: `RUNNING` ➔ `I/O request` ➔ `WAITING` ➔ `I/O complete` ➔ `READY`.
+- [ ] **V1.12 — Timer / Interrupt Simulation**
+  - Model clock ticks and hardware timer interrupts driving scheduler preemption (`Timer -> Interrupt -> Scheduler -> Context Switch`).
+- [ ] **V1.13 — Scheduler Comparison Suite (`compare`)**
+  - Benchmark command executing all 5 algorithms on the identical process set and displaying side-by-side metric tables.
 
-**Week 4**
-- `Directory` / `File` tree structure (n-ary tree — each `Directory` holds a hashmap of children for O(1) lookup)
-- Commands: `mkdir`, `cd`, `touch`, `write`, `cat`, `ls`, `rm`, `tree`
-- Correct path resolution including `..` and nested paths (recursion)
-
-**User can do/see by end of V2:**
-```
-miniOS> run Browser mem=30
-miniOS> mem status
-miniOS> mkdir projects && cd projects && touch test.txt
-miniOS> tree
-```
-
-**Checkpoint:** memory allocation is correct under all 3 strategies; filesystem correctly handles nested mkdir/cd/rm without breaking the tree.
-
----
-
-## V3 — Virtual Memory & Deadlock Detection (Weeks 5–6)
-
-**Core CS focus:** Linked List + Hashmap (LRU), Graphs, DFS/cycle detection.
-
-**Week 5**
-- `PageTable` simulation: process needs more pages than available frames
-- FIFO page replacement
-- LRU page replacement (the trickiest DSA piece in the whole project — list + hashmap combo for O(1) access/update)
-- Fault/hit ratio statistics, `compare` between FIFO and LRU
-
-**Week 6**
-- `ResourceManager`: processes request/hold/release simulated resources
-- Build the wait-for graph (adjacency list)
-- DFS-based cycle detection → `check-deadlock` command reporting the exact cycle
-
-**User can do/see by end of V3:**
-```
-miniOS> access BigApp page=5
-Page fault! Evicting page 2 (LRU)
-
-miniOS> check-deadlock
-DEADLOCK DETECTED: Calculator -> Scanner -> Browser -> Printer -> Calculator
-```
-
-**Checkpoint:** page fault counts match a known reference-string example; deadlock detection correctly flags constructed deadlocks and correctly clears safe scenarios.
+**🎯 V1 Checkpoint**: Be able to explain the entire lifecycle of a process from creation to termination without referencing code.
 
 ---
 
-## V4 — Real Concurrency, Persistence & Polish (Weeks 7–8)
+## 🔵 V2 — PHYSICAL MEMORY + FILESYSTEM (VFS)
 
-**Core CS focus:** real OS threading (not simulated), SQL schema design, testing.
+**Goal**: Transition from CPU scheduling to RAM allocation management and hierarchical directory tree handling.
 
-**Week 7**
-- Real `std::thread` + `std::mutex` — run a shared counter with multiple threads, no lock, show a genuine race condition
-- Fix it with a mutex, show corrected output
-- Optional: implement Producer-Consumer with `std::condition_variable`
+- [ ] **V2.1 — Physical Memory Model**
+  - Create `MemoryManager` and `MemoryBlock` simulating RAM (e.g. 1024 units).
+- [ ] **V2.2 — Dynamic Memory Allocation**
+  - Implement **First Fit**, **Best Fit**, and **Worst Fit** allocation strategies.
+- [ ] **V2.3 — Memory Deallocation (`free`)**
+  - Free memory when processes terminate or execute manual release.
+- [ ] **V2.4 — Memory Coalescing & Fragmentation**
+  - Automatically merge adjacent free memory blocks; track internal/external fragmentation.
+- [ ] **V2.5 — Memory Visualization (`mem status`)**
+  - Render visual memory block maps: `| P1 | FREE | P2 | FREE |` with usage statistics.
+- [ ] **V2.6 — Process + Memory Integration**
+  - Allocate memory when process is created; release RAM automatically on process termination.
+- [ ] **V2.7 — Virtual File System (VFS) Fundamentals**
+  - Create `VFSNode` base class for files and directories.
+- [ ] **V2.8 — Directory Tree Architecture**
+  - Represent file hierarchy using N-ary Tree and `std::unordered_map` for $O(1)$ child lookups.
+- [ ] **V2.9 — File & Directory Manipulation Commands**
+  - Commands: `mkdir`, `touch`, `ls`, `cd`, `pwd`.
+- [ ] **V2.10 — File Operations & Tree Inspection**
+  - Commands: `write`, `cat`, `rm`, `rmdir`, `tree`.
+- [ ] **V2.11 — Path Resolution**
+  - Support absolute paths (`/home/user/file.txt`), relative paths, `.`, and `..` (recursion).
+- [ ] **V2.12 — Filesystem Validation & Error Handling**
+  - Enforce duplicate name prevention, invalid path checks, non-empty directory protection.
 
-**Week 8**
-- Persistence via **SQLite** instead of a flat file: `processes`, `filesystem_nodes` (self-referencing table for the tree), `memory_blocks`, `resources` tables
-- `save` / `load` commands
-- Add unit tests (Catch2/GoogleTest) for scheduler math, memory allocation, LRU correctness, deadlock detection
-- Write the README: architecture diagram, sample session, "what I learned"
-
-**User can do/see by end of V4:**
-```
-miniOS> run Counter threads=4 --sync=mutex
-Final count: 4000 — correct
-
-miniOS> save session1
-miniOS> load session1
-```
-
-**Checkpoint (final):** kernel state survives a real save/load round-trip via SQLite; race condition demo is reproducible and fixable on command; test suite passes.
+**🎯 V2 Checkpoint**: Be able to explain how MiniKERNAL allocates RAM blocks and resolves nested filesystem paths.
 
 ---
 
-## Summary Table
+## 🟡 V3 — VIRTUAL MEMORY + DEADLOCK MANAGEMENT
 
-| Version | Weeks | Subsystems | Core CS Showcased |
-|---|---|---|---|
-| V1 | 1–2 | Shell, Process, Scheduling | OOP polymorphism, Queue, Priority Queue |
-| V2 | 3–4 | Memory, Filesystem | Tree, Hashmap, allocation strategies |
-| V3 | 5–6 | Virtual Memory, Deadlocks | Linked List+Hashmap (LRU), Graph, DFS |
-| V4 | 7–8 | Threads, Persistence, Polish | Real concurrency, SQL schema design, testing |
+**Goal**: Model paging, page faults, hardware address translation, $O(1)$ LRU caching, and Resource Allocation Graph deadlock detection.
 
-**If 8 weeks is tight:** V1–V2 alone (4 weeks) is already a complete, demoable project covering scheduling + memory + filesystem. V3–V4 are where the project goes from "solid" to "genuinely impressive" — worth the extra 4 weeks if you have them, but not at the cost of leaving V1–V2 half-polished.
+- [ ] **V3.1 — Pages and Frames**
+  - Map logical Virtual Pages to physical Memory Frames.
+- [ ] **V3.2 — Page Table**
+  - Build `PageTable` mapping virtual page numbers to frame indices with valid/invalid bits.
+- [ ] **V3.3 — Address Translation**
+  - Translate `Virtual Address` ➔ `Page Number` + `Offset` ➔ `Physical Frame` + `Offset`.
+- [ ] **V3.4 — Page Fault Handler**
+  - Trigger page fault on invalid page access; invoke page replacement policy.
+- [ ] **V3.5 — FIFO Page Replacement**
+  - Queue-based page eviction tracking page hits, faults, and hit ratios.
+- [ ] **V3.6 — $O(1)$ LRU Page Replacement ⭐⭐⭐⭐⭐**
+  - Implement Least Recently Used (LRU) using **HashMap + Doubly Linked List** for $O(1)$ operations (`lookup`, `insert`, `evict`).
+- [ ] **V3.7 — Page Replacement Comparison (`compare-pages`)**
+  - Compare FIFO vs LRU fault counts on identical reference strings.
+- [ ] **V3.8 — Resource Manager**
+  - Model processes requesting, holding, and releasing simulated system resources.
+- [ ] **V3.9 — Resource Allocation Graph (RAG)**
+  - Represent Process-Resource dependencies as a Directed Graph (Adjacency List).
+- [ ] **V3.10 — Deadlock Detection (`check-deadlock`)**
+  - Run Depth-First Search (DFS) cycle detection to identify deadlocked process chains.
+- [ ] **V3.11 — Deadlock Avoidance (Banker's Algorithm) ⭐**
+  - Evaluate Safe vs Unsafe states using Available, Allocation, Need, and Max matrices.
+
+**🎯 V3 Checkpoint**: Be able to explain what occurs during a page fault and how DFS identifies resource deadlocks.
+
+---
+
+## 🔴 V4 — CONCURRENCY + IPC + SYSTEM CALLS + FINAL KERNEL
+
+**Goal**: Introduce real C++ multi-threading, IPC, system-call kernel abstraction layer, and SQLite session persistence.
+
+- [ ] **V4.1 — Multi-Threading**
+  - Spawn concurrent worker threads using `std::thread`.
+- [ ] **V4.2 — Race Condition Demonstration**
+  - Demonstrate unsynchronized access to shared counters leading to data races.
+- [ ] **V4.3 — Mutex Synchronization**
+  - Protect critical sections using `std::mutex` and `std::lock_guard`.
+- [ ] **V4.4 — Condition Variables (Producer-Consumer)**
+  - Implement thread communication using `std::condition_variable` (`wait`, `notify`).
+- [ ] **V4.5 — Inter-Process Communication (IPC)**
+  - Build an `IPCManager` supporting simulated Message Queues and Pipes.
+- [ ] **V4.6 — System Calls Abstraction Layer ⭐⭐⭐⭐⭐**
+  - Decouple Shell from subsystems using formal kernel system calls (`sys_create_process`, `sys_allocate_memory`, `sys_read`, `sys_write`).
+- [ ] **V4.7 — Final Centralized Kernel Coordinator**
+  - Refactor `Kernel` as the single coordinator delegating to decoupled managers.
+- [ ] **V4.8 — Subsystem Separation of Concerns**
+  - Enforce clean separation across ProcessManager, Scheduler, MemoryManager, VFS, and IPC.
+- [ ] **V4.9 — Relational Database Persistence (SQLite)**
+  - Store system state in SQLite database (`processes`, `filesystem_nodes`, `memory_blocks`, `resources`).
+- [ ] **V4.10 — Session Management (`save` / `load`)**
+  - Persist and restore entire kernel sessions across execution restarts.
+- [ ] **V4.11 — Automated Unit Test Suite**
+  - Test edge cases across Scheduler, Memory, VFS, LRU, and Deadlock modules using GoogleTest or Catch2.
+- [ ] **V4.12 — Documentation & Architecture Portfolio**
+  - Finalize comprehensive architecture diagrams, design decisions, performance benchmarks, and portfolio documentation.
+
+---
+
+## 🏆 Final System Architecture Overview
+
+```text
+                         ┌──────────────┐
+                         │    SHELL     │
+                         └──────┬───────┘
+                                │
+                         SYSTEM CALLS
+                                │
+                         ┌──────▼───────┐
+                         │    KERNEL    │
+                         └──────┬───────┘
+                                │
+       ┌────────────┬───────────┼────────────┬────────────┐
+       │            │           │            │            │
+       ▼            ▼           ▼            ▼            ▼
+   PROCESS      SCHEDULER    MEMORY         VFS          IPC
+   MANAGER                     │
+       │                       │
+       │                 ┌─────┴─────┐
+       │                 │           │
+       │                 ▼           ▼
+       │             Physical      Virtual
+       │              Memory       Memory
+       │                            │
+       │                       FIFO / LRU
+       │
+       ├── Threads
+       └── States
+
+                       RESOURCE MANAGER
+                              │
+                              ↓
+                         DEADLOCK
+```
