@@ -1,6 +1,6 @@
 # MiniKernel 🖥️⚙️
 
-A modular, lightweight C++17 **Operating System Kernel Simulator** with an interactive CLI Shell interface, Process Control Block (PCB) management, custom Ready Queue structures, and a First-Come, First-Served (FCFS) CPU Scheduler.
+A modular, lightweight C++17 **Operating System Kernel Simulator** built to demonstrate core OS concepts through an interactive CLI shell, Process Control Block (PCB) state management, custom Ready Queue handling, visual ASCII Gantt Charts, and five fundamental CPU scheduling algorithms.
 
 [![C++ Standard](https://img.shields.io/badge/C%2B%2B-17-blue.svg?style=for-the-badge&logo=cplusplus)](https://isocpp.org/)
 [![Build System](https://img.shields.io/badge/CMake-3.10%2B-brightgreen.svg?style=for-the-badge&logo=cmake)](https://cmake.org/)
@@ -9,62 +9,72 @@ A modular, lightweight C++17 **Operating System Kernel Simulator** with an inter
 
 ---
 
-## 📌 Executive Overview
+## 📌 About MiniKernel
 
-**MiniKernel** is designed to model and simulate core operating system concepts in modern C++17. It provides a modular architecture where separate OS subsystems (Kernel, Process PCB, Ready Queue, CPU Scheduler, and Interactive Shell) communicate through clean interfaces.
+**MiniKernel** provides a hands-on, simulated environment for understanding how operating system kernels manage CPU resources, process lifecycles, and scheduling policies. Instead of treating scheduling algorithms as abstract mathematical formulas, MiniKernel models actual CPU time progression, process state transitions, and context switching across five classic scheduling strategies.
 
-### ✨ Key Architecture Features
-- 💻 **Interactive CLI Shell**: Real-time REPL command environment (`MiniKERNAL>>`) supporting live process creation, process table listing, scheduling execution, and metrics reports.
-- 🔄 **Process Control Block (PCB)**: Tracks Process ID (PID), Arrival Time, Burst Time, Remaining Time, Priority, and Process State lifecycle (`NEW`, `READY`, `RUNNING`, `WAITING`, `TERMINATED`).
-- 🚦 **Ready Queue Subsystem**: A dedicated CPU scheduling queue wrapper handling process state transitions safely.
-- ⚡ **FCFS CPU Scheduler**: First-Come, First-Served CPU scheduling algorithm featuring CPU idle period detection, automatic arrival sorting, and exact metric calculations:
+### 🌟 Core Architecture & Capabilities
+
+- 💻 **Interactive REPL Terminal (`MiniKERNAL>>`)**: A live interactive shell where you can dynamically create processes, configure arrival/burst times, set priorities, trigger CPU scheduling runs, and inspect step-by-step Gantt charts.
+- 🔄 **Process Control Block (PCB)**: Encapsulates essential process metadata including Process ID (`PID`), Arrival Time, Burst Time, Remaining Time, Priority, and standard OS state transitions (`NEW` ➔ `READY` ➔ `RUNNING` ➔ `WAITING` ➔ `TERMINATED`).
+- 🚦 **Ready Queue Subsystem**: A dedicated scheduling queue wrapper designed to manage process arrival buffering and FIFO queue operations safely.
+- ⚡ **Five Complete CPU Schedulers**:
+  1. **First-Come, First-Served (FCFS)**: Non-preemptive scheduling based strictly on process arrival times.
+  2. **Shortest Job First (SJF)**: Non-preemptive scheduling selecting the process with the smallest initial burst time.
+  3. **Shortest Remaining Time First (SRTF)**: Preemptive scheduling continuously picking the job with the shortest remaining burst time at each clock tick.
+  4. **Round Robin (RR)**: Time-sliced preemptive scheduling using a configurable time quantum.
+  5. **Priority Scheduling**: Non-preemptive priority-driven scheduling (lower numerical priority = higher execution precedence).
+- 📊 **Visual ASCII Gantt Chart Renderer**: Renders clear visual timelines highlighting process execution order, context switches, and CPU `IDLE` periods.
+- 📐 **Exact Metric Analytics**: Calculates key OS metrics for every process and computes overall simulation averages:
   $$\text{Turnaround Time} = \text{End Time} - \text{Arrival Time}$$
   $$\text{Waiting Time} = \text{Turnaround Time} - \text{Burst Time}$$
-  $$\text{Response Time} = \text{Start Time} - \text{Arrival Time}$$
-- 🛠️ **Cross-Platform CMake Architecture**: Decoupled CMake build pipeline ensuring compatibility across Windows (MinGW/MSVC), Linux (GCC/Clang), and macOS.
+  $$\text{Response Time} = \text{First CPU Start Time} - \text{Arrival Time}$$
 
 ---
 
-## 📂 Project Architecture & Directory Structure
+## 📂 Project Architecture
 
 ```text
 MINIKERNAL/
-├── CMakeLists.txt              # CMake cross-platform build manifest
-├── README.md                   # Detailed project documentation
-├── .gitignore                  # Git workspace ignore configuration
+├── CMakeLists.txt              # Cross-platform CMake build configuration
+├── README.md                   # Project overview & architectural guide
+├── .gitignore                  # Git workspace ignore file
 │
 └── src/
-    ├── main.cpp                # Application entry point (Launches Shell REPL)
+    ├── main.cpp                # Main entry point (launches Shell REPL)
     │
-    ├── shell/                  # Interactive Shell Subsystem
+    ├── shell/                  # Interactive CLI Shell Subsystem
     │   ├── shell.h             # Shell class declaration & command dispatcher
-    │   └── shell.cpp           # REPL loop, input validation, & screen formatter
+    │   └── shell.cpp           # REPL command loop, input validation, & screen output
     │
-    ├── scheduler/              # CPU Scheduling Subsystem
-    │   ├── scheduler.h         # Scheduler class & scheduleResult structures
-    │   ├── scheduler.cpp       # FCFS scheduling logic & metric calculations
-    │   ├── Ready_queue.h       # Ready Queue data structure header
-    │   └── Ready_queue.cpp     # Ready Queue methods (push, pop, display)
+    ├── scheduler/              # CPU Scheduling & Ready Queue Subsystem
+    │   ├── scheduler.h         # Scheduler class & scheduleResult data structure
+    │   ├── scheduler.cpp       # FCFS, SJF, SRTF, Round Robin & Priority logic
+    │   ├── Ready_queue.h       # Custom Ready Queue header interface
+    │   └── Ready_queue.cpp     # Ready Queue operations (push, pop, state checks)
+    │
+    ├── gantt/                  # Gantt Chart Visualization Subsystem
+    │   ├── gantt.h             # Gantt renderer header interface
+    │   └── gantt.cpp           # ASCII timeline block renderer & IDLE gap renderer
     │
     ├── process/                # Process Management Subsystem
-    │   ├── process.h           # process PCB class & Process_State enum
-    │   └── process.cpp         # Process constructor & member methods
+    │   ├── process.h           # Process PCB class declaration & Process_State enum
+    │   └── process.cpp         # Process constructor & PCB getter/setter methods
     │
-    └── kernal/                 # Core Kernel Subsystem
+    └── kernal/                 # Core Kernel Module Interface
         ├── kernal.h            # Kernel header interface
-        └── kernal.cpp          # Kernel status & port initialization module
+        └── kernal.cpp          # Kernel initialization module
 ```
 
 ---
 
-## 🛠️ Build & Installation Guide
+## 🛠️ Quickstart & Build Instructions
 
 ### Prerequisites
 - **C++17 Compatible Compiler** (`g++ 7+`, `clang++ 5+`, or `MSVC 2019+`)
 - **CMake** (v3.10 or higher)
-- **Build Tool** (`MinGW Makefiles`, `Unix Makefiles`, or `Ninja`)
 
-### 🔨 Step-by-Step Compilation
+### 🔨 Compilation Steps
 
 1. **Clone the Repository**:
    ```bash
@@ -72,51 +82,41 @@ MINIKERNAL/
    cd MINIKERNAL
    ```
 
-2. **Configure CMake Project**:
+2. **Generate Build System**:
    ```bash
    cmake -B build -G "MinGW Makefiles"
    ```
+   *(On Linux / macOS, simply run `cmake -B build`)*
 
-3. **Compile the Executable**:
+3. **Build Executable**:
    ```bash
    cmake --build build
    ```
 
-4. **Launch MiniKernel Shell**:
+4. **Run MiniKernel**:
    ```bash
    ./build/MiniKERNAL.exe
    ```
 
 ---
 
-## 💻 MiniKernel Shell Command Reference
+## 💻 Interactive Shell Command Reference
 
-When you start MiniKernel, you enter the interactive shell terminal (`MiniKERNAL>>`):
+When you start MiniKernel, you enter the interactive REPL prompt (`MiniKERNAL>>`):
 
-| Command | Description | Example Usage |
-| :--- | :--- | :--- |
-| **`create`** | Interactively prompts for PID, Arrival Time, Burst Time, and Priority to create a process | `create` |
-| **`list`** | Displays a formatted table of all created processes and their current states | `list` |
-| **`FCFS`** | Runs the First-Come, First-Served CPU Scheduling algorithm | `FCFS` |
-| **`result`** | Prints comprehensive scheduling metrics (Start/End Time, WT, TAT, RT, Averages) | `result` |
-| **`reset`** | Resets the scheduler and process states back to `NEW` for re-execution | `reset` |
-| **`clear`** | Clears the terminal screen (`cls` on Windows, ANSI sequence on Unix) | `clear` |
-| **`help`** | Displays the list of available commands | `help` |
-| **`exit`** | Safely shuts down the MiniKernel shell | `exit` |
-
----
-
-## 📊 FCFS Edge Cases Test Matrix
-
-MiniKernel has been rigorously verified against standard OS scheduling edge cases:
-
-| Test Scenario | Processes | Execution Order | Total Time | Avg WT | Avg TAT | Avg RT | Verification |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Idle CPU** | `P1(Arrival: 3, Burst: 5)` | `P1` | 8 | 0.00 | 5.00 | 0.00 | `[PASS]` |
-| **Equal Arrival** | `P1(0,5), P2(0,3), P3(0,2)` | `P1 -> P2 -> P3` | 10 | 4.33 | 7.67 | 4.33 | `[PASS]` |
-| **Single Process** | `P1(0,7)` | `P1` | 7 | 0.00 | 7.00 | 0.00 | `[PASS]` |
-| **Arrival During Exec** | `P1(0,10), P2(2,3), P3(4,2)` | `P1 -> P2 -> P3` | 15 | 5.67 | 10.67 | 5.67 | `[PASS]` |
-| **Empty Queue** | `None` | `None` | 0 | 0.00 | 0.00 | 0.00 | `[PASS]` |
+- **`create`**: Prompts to add a new process (requires PID, Arrival Time, Burst Time, and Priority). Includes built-in validation for duplicate PIDs and negative times.
+- **`list`**: Displays a table of all created processes with their arrival, burst, priority, and current PCB state.
+- **`FCFS`**: Executes First-Come, First-Served scheduling and immediately displays the resulting Gantt chart.
+- **`SJF`**: Executes non-preemptive Shortest Job First scheduling.
+- **`SRTF`**: Executes preemptive Shortest Remaining Time First scheduling.
+- **`RR`**: Prompts for a Time Quantum (e.g. `2`) and executes Round Robin scheduling.
+- **`Priority`**: Executes non-preemptive Priority scheduling (processes with smaller priority numbers run first).
+- **`result`**: Displays detailed process timing metrics (Start, End, Turnaround, Waiting, Response times) along with overall averages.
+- **`gantt`**: Renders the ASCII CPU execution Gantt chart for the last executed simulation run.
+- **`reset`**: Resets all processes and scheduler state back to initial conditions so you can run a different algorithm on the same process set.
+- **`clear`**: Clears the terminal screen.
+- **`help`**: Shows available commands.
+- **`exit`**: Shuts down the MiniKernel shell.
 
 ---
 
@@ -130,53 +130,70 @@ Type 'help' to see available commands.
 
 MiniKERNAL>> create
 Enter the PID: 1
-Enter the Arrival time: 2
+Enter the Arrival time: 0
 Enter the Burst time: 5
+Enter the Priority: 3
+
+Process created successfully.
+
+MiniKERNAL>> create
+Enter the PID: 2
+Enter the Arrival time: 0
+Enter the Burst time: 3
 Enter the Priority: 1
 
 Process created successfully.
 
-MiniKERNAL>> list
+MiniKERNAL>> create
+Enter the PID: 3
+Enter the Arrival time: 0
+Enter the Burst time: 1
+Enter the Priority: 2
 
-------------------------------------------------------------
-PID     Arrival     Burst     Priority  State
-------------------------------------------------------------
-1       2           5         1         NEW
-------------------------------------------------------------
+Process created successfully.
 
-MiniKERNAL>> FCFS
+MiniKERNAL>> Priority
 
-[+] Executing FCFS Scheduling...
+[+] Executing Priority Scheduling...
 
-FCFS scheduling completed.
-Total Simulation Time: 7 units
+Priority scheduling completed.
+Total Simulation Time: 9 units
+
+
+================================================================================
+                              CPU GANTT CHART                                   
+================================================================================
++----------+----------+----------+
+|    P2    |    P3    |    P1    |
++----------+----------+----------+
+0          3          4          9          
+================================================================================
 
 MiniKERNAL>> result
 
 ================================================================================
 PID     Arrival   Burst   Start   End     Turnaround    Waiting   Response  
 --------------------------------------------------------------------------------
-1       2         5       2       7       5             0         0         
+1       0         5       4       9       9             4         4         
+2       0         3       0       3       3             0         0         
+3       0         1       3       4       4             3         3         
 ================================================================================
-Total Simulation Time : 7.00 units
-Average Waiting Time  : 0.00 units
-Average Turnaround    : 5.00 units
-Average Response      : 0.00 units
+Total Simulation Time : 9.00 units
+Average Waiting Time  : 2.33 units
+Average Turnaround    : 5.33 units
+Average Response      : 2.33 units
 ================================================================================
-
-MiniKERNAL>> exit
-Shutting down MiniKERNAL...
 ```
 
 ---
 
 ## 🗺️ Project Roadmap
 
-- [x] **Week 1**: Core Process PCB, Ready Queue, FCFS Scheduler & Interactive Shell V1
-- [ ] **Week 2**: Additional CPU Schedulers (SJF, Round Robin, Priority Scheduling)
-- [ ] **Week 3**: Memory Management Subsystem (First Fit, Best Fit, Worst Fit)
-- [ ] **Week 4**: Virtual Memory & Page Replacement Algorithms (LRU, FIFO)
-- [ ] **Week 5**: Virtual File System (VFS Node Directory Tree)
+- [x] **Week 1**: Core PCB State Machine, Ready Queue Subsystem, FCFS Scheduler, Gantt Chart Renderer & Interactive REPL Shell V1
+- [x] **Week 2**: Full CPU Scheduler Suite (SJF, Preemptive SRTF, Round Robin with configurable quantum, and Priority Scheduling) with comprehensive edge-case handling & input validation
+- [ ] **Week 3**: Memory Management Subsystem (First Fit, Best Fit, Worst Fit allocation strategies)
+- [ ] **Week 4**: Virtual Memory & Page Replacement Algorithms (LRU, FIFO, Optimal)
+- [ ] **Week 5**: Virtual File System (VFS Tree Nodes, File handles, Directory traversal)
 
 ---
 
