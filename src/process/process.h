@@ -26,9 +26,12 @@ private:
   int Turnaround_time;
   int Response_time;
 
+  // Parent / Child
+  int parent_pid;
+
 public:
   // Constructor
-  process(int id, int arrival, int Burst, int priority = 0);
+  process(int id, int arrival, int Burst, int priority = 0, int parent = 0);
 
   // Getters
 
@@ -41,6 +44,8 @@ public:
   int getRemainingTime() const { return Remaining_time; }
 
   int getPriority() const { return priority; }
+
+  int getParentPid() const { return parent_pid; }
 
   Process_State getState() const { return state; }
 
@@ -65,6 +70,8 @@ public:
   void setRemainingTime(int newTime) { Remaining_time = newTime; }
 
   void setPriority(int newPriority) { priority = newPriority; }
+
+  void setParentPid(int parent) { parent_pid = parent; }
 
   void setState(Process_State newState) { state = newState; }
 

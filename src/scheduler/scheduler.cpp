@@ -5,6 +5,13 @@
 scheduler::scheduler()
 {
     time = 0;
+    previousPid = -1;
+    currentPid = -1;
+    currentAlgorithm = SchedulingAlgorithm::NONE;
+    quantum = 1;
+    currentSliceTime = 0;
+    currentIndex = -1;
+    simulationFinished = true;
 }
 
 void scheduler::addprocess(const process& p)
@@ -12,16 +19,70 @@ void scheduler::addprocess(const process& p)
     processes.push_back(p);
 }
 
+void scheduler::loadProcesses(const vector<process>& procs)
+{
+    processes = procs;
+}
+
+void scheduler::clearProcesses()
+{
+    processes.clear();
+    results.clear();
+    contextSwitches.clear();
+    time = 0;
+    previousPid = -1;
+    currentPid = -1;
+    currentAlgorithm = SchedulingAlgorithm::NONE;
+    quantum = 1;
+    currentSliceTime = 0;
+    currentIndex = -1;
+    simulationFinished = true;
+    rqueue = Ready_queue();
+}
+
+void scheduler::recordContextSwitch(int newPid)
+{
+    // If there was no previous process running, this is initial CPU dispatch (not a context switch)
+    if (previousPid == -1)
+    {
+        previousPid = newPid;
+        return;
+    }
+
+    // If same process continues running, no context switch occurred
+    if (previousPid == newPid)
+    {
+        return;
+    }
+
+    // Different process is running now -> context switch occurred
+    contextSwitch cs;
+    cs.fromPid = previousPid;
+    cs.toPid = newPid;
+    cs.time = time;
+    contextSwitches.push_back(cs);
+
+    previousPid = newPid;
+}
+
+// -------------------------------------------------------------
+// Batch Simulation Methods
+// -------------------------------------------------------------
+
 void scheduler::runFCFS()
 {
     time = 0;
     results.clear();
+    contextSwitches.clear();
+    previousPid = -1;
+    currentPid = -1;
+    rqueue = Ready_queue();
 
-    if (processes.empty()){
+    if (processes.empty())
+    {
         return;
     }
 
-    // Reset process state and metrics
     for (auto& proc : processes)
     {
         proc.setState(Process_State::NEW);
@@ -33,13 +94,14 @@ void scheduler::runFCFS()
         proc.setResponseTime(-1);
     }
 
-    // Sort processes by Arrival Time
     std::sort(
         processes.begin(),
         processes.end(),
         [](const process& a, const process& b)
         {
-            return a.getArrival() < b.getArrival();
+            if (a.getArrival() != b.getArrival())
+                return a.getArrival() < b.getArrival();
+            return a.getPid() < b.getPid();
         }
     );
 
@@ -47,7 +109,6 @@ void scheduler::runFCFS()
 
     while (completed < static_cast<int>(processes.size()))
     {
-        // Enqueue processes that have arrived at or before current CPU time
         for (size_t i = 0; i < processes.size(); i++)
         {
             if (processes[i].getArrival() <= time && processes[i].getState() == Process_State::NEW)
@@ -57,7 +118,6 @@ void scheduler::runFCFS()
             }
         }
 
-        // If no process is ready in the queue
         if (rqueue.isEmpty())
         {
             int next_arrival = -1;
@@ -83,7 +143,6 @@ void scheduler::runFCFS()
             continue;
         }
 
-        // Dequeue next process to execute
         process current = rqueue.getNextProcess();
 
         int index = -1;
@@ -101,6 +160,8 @@ void scheduler::runFCFS()
             continue;
         }
 
+        recordContextSwitch(processes[index].getPid());
+
         processes[index].setState(Process_State::RUNNING);
 
         int starttime = time;
@@ -111,7 +172,6 @@ void scheduler::runFCFS()
         int endtime = time;
 
         processes[index].setEndTime(endtime);
-
         int turnaround = endtime - processes[index].getArrival();
         int waiting_time = turnaround - processes[index].getBurst();
 
@@ -134,6 +194,9 @@ void scheduler::runSJF()
 {
     time = 0;
     results.clear();
+    contextSwitches.clear();
+    previousPid = -1;
+    currentPid = -1;
     rqueue = Ready_queue();
 
     if (processes.empty())
@@ -211,6 +274,7 @@ void scheduler::runSJF()
         }
 
         processes[selected_index].setState(Process_State::READY);
+        recordContextSwitch(processes[selected_index].getPid());
         processes[selected_index].setState(Process_State::RUNNING);
 
         int starttime = time;
@@ -244,6 +308,9 @@ void scheduler::runSRTF()
 {
     time = 0;
     results.clear();
+    contextSwitches.clear();
+    previousPid = -1;
+    currentPid = -1;
     rqueue = Ready_queue();
 
     if (processes.empty())
@@ -331,6 +398,7 @@ void scheduler::runSRTF()
             current.setResponseTime(time - current.getArrival());
         }
 
+        recordContextSwitch(current.getPid());
         current.setState(Process_State::RUNNING);
         int segmentStart = time;
 
@@ -373,6 +441,9 @@ void scheduler::runRoundRobin(int quantum)
 {
     time = 0;
     results.clear();
+    contextSwitches.clear();
+    previousPid = -1;
+    currentPid = -1;
     rqueue = Ready_queue();
 
     if (processes.empty() || quantum <= 0)
@@ -460,6 +531,7 @@ void scheduler::runRoundRobin(int quantum)
             running.setResponseTime(time - running.getArrival());
         }
 
+        recordContextSwitch(running.getPid());
         running.setState(Process_State::RUNNING);
         int segmentStart = time;
 
@@ -506,6 +578,9 @@ void scheduler::runPriority()
 {
     time = 0;
     results.clear();
+    contextSwitches.clear();
+    previousPid = -1;
+    currentPid = -1;
     rqueue = Ready_queue();
 
     if (processes.empty())
@@ -591,6 +666,7 @@ void scheduler::runPriority()
             current.setResponseTime(time - current.getArrival());
         }
 
+        recordContextSwitch(current.getPid());
         current.setState(Process_State::RUNNING);
 
         int startTime = time;
@@ -616,10 +692,317 @@ void scheduler::runPriority()
     }
 }
 
+// -------------------------------------------------------------
+// Step-by-Step Single-Tick Simulation
+// -------------------------------------------------------------
+
+void scheduler::startSimulation(SchedulingAlgorithm algorithm, int rrQuantum)
+{
+    time = 0;
+    results.clear();
+    contextSwitches.clear();
+    previousPid = -1;
+    currentPid = -1;
+    currentAlgorithm = algorithm;
+    quantum = (rrQuantum <= 0) ? 1 : rrQuantum;
+    currentSliceTime = 0;
+    currentIndex = -1;
+    simulationFinished = processes.empty();
+    rqueue = Ready_queue();
+
+    for (auto& proc : processes)
+    {
+        proc.setState(Process_State::NEW);
+        proc.setRemainingTime(proc.getBurst());
+        proc.setStartTime(-1);
+        proc.setEndTime(-1);
+        proc.setWaitingTime(0);
+        proc.setTurnaroundTime(0);
+        proc.setResponseTime(-1);
+    }
+}
+
+void scheduler::checkArrivals()
+{
+    for (size_t i = 0; i < processes.size(); i++)
+    {
+        if (processes[i].getState() == Process_State::NEW && processes[i].getArrival() <= time)
+        {
+            processes[i].setState(Process_State::READY);
+            if (currentAlgorithm == SchedulingAlgorithm::FCFS || currentAlgorithm == SchedulingAlgorithm::ROUND_ROBIN)
+            {
+                rqueue.addprocess(processes[i]);
+            }
+        }
+    }
+}
+
+int scheduler::selectNextProcessIndex()
+{
+    int total = static_cast<int>(processes.size());
+
+    // 1. FCFS (Non-preemptive queue)
+    if (currentAlgorithm == SchedulingAlgorithm::FCFS)
+    {
+        if (currentIndex != -1 && processes[currentIndex].getRemainingTime() > 0)
+        {
+            return currentIndex;
+        }
+        if (!rqueue.isEmpty())
+        {
+            process nextProc = rqueue.getNextProcess();
+            for (int i = 0; i < total; i++)
+            {
+                if (processes[i].getPid() == nextProc.getPid())
+                {
+                    return i;
+                }
+            }
+        }
+        return -1;
+    }
+
+    // 2. SJF (Non-preemptive Shortest Job)
+    if (currentAlgorithm == SchedulingAlgorithm::SJF)
+    {
+        if (currentIndex != -1 && processes[currentIndex].getRemainingTime() > 0)
+        {
+            return currentIndex;
+        }
+        int best = -1;
+        for (int i = 0; i < total; i++)
+        {
+            if (processes[i].getState() == Process_State::READY && processes[i].getRemainingTime() > 0)
+            {
+                if (best == -1 || processes[i].getBurst() < processes[best].getBurst() ||
+                    (processes[i].getBurst() == processes[best].getBurst() && processes[i].getArrival() < processes[best].getArrival()) ||
+                    (processes[i].getBurst() == processes[best].getBurst() && processes[i].getArrival() == processes[best].getArrival() && processes[i].getPid() < processes[best].getPid()))
+                {
+                    best = i;
+                }
+            }
+        }
+        return best;
+    }
+
+    // 3. SRTF (Preemptive Shortest Remaining Time)
+    if (currentAlgorithm == SchedulingAlgorithm::SRTF)
+    {
+        int best = -1;
+        for (int i = 0; i < total; i++)
+        {
+            if ((processes[i].getState() == Process_State::READY || processes[i].getState() == Process_State::RUNNING) &&
+                processes[i].getRemainingTime() > 0 && processes[i].getArrival() <= time)
+            {
+                if (best == -1 || processes[i].getRemainingTime() < processes[best].getRemainingTime() ||
+                    (processes[i].getRemainingTime() == processes[best].getRemainingTime() && processes[i].getArrival() < processes[best].getArrival()) ||
+                    (processes[i].getRemainingTime() == processes[best].getRemainingTime() && processes[i].getArrival() == processes[best].getArrival() && processes[i].getPid() < processes[best].getPid()))
+                {
+                    best = i;
+                }
+            }
+        }
+        return best;
+    }
+
+    // 4. Round Robin (Quantum-based)
+    if (currentAlgorithm == SchedulingAlgorithm::ROUND_ROBIN)
+    {
+        if (currentIndex != -1 && currentSliceTime < quantum && processes[currentIndex].getRemainingTime() > 0)
+        {
+            return currentIndex;
+        }
+
+        // Quantum expired while process still has remaining work
+        if (currentIndex != -1 && processes[currentIndex].getRemainingTime() > 0)
+        {
+            processes[currentIndex].setState(Process_State::READY);
+            rqueue.addprocess(processes[currentIndex]);
+            currentIndex = -1;
+            currentSliceTime = 0;
+        }
+
+        if (!rqueue.isEmpty())
+        {
+            process nextProc = rqueue.getNextProcess();
+            for (int i = 0; i < total; i++)
+            {
+                if (processes[i].getPid() == nextProc.getPid())
+                {
+                    currentSliceTime = 0;
+                    return i;
+                }
+            }
+        }
+        return -1;
+    }
+
+    // 5. Priority (Non-preemptive)
+    if (currentAlgorithm == SchedulingAlgorithm::PRIORITY)
+    {
+        if (currentIndex != -1 && processes[currentIndex].getRemainingTime() > 0)
+        {
+            return currentIndex;
+        }
+        int best = -1;
+        for (int i = 0; i < total; i++)
+        {
+            if (processes[i].getState() == Process_State::READY && processes[i].getRemainingTime() > 0)
+            {
+                if (best == -1 || processes[i].getPriority() < processes[best].getPriority() ||
+                    (processes[i].getPriority() == processes[best].getPriority() && processes[i].getArrival() < processes[best].getArrival()) ||
+                    (processes[i].getPriority() == processes[best].getPriority() && processes[i].getArrival() == processes[best].getArrival() && processes[i].getPid() < processes[best].getPid()))
+                {
+                    best = i;
+                }
+            }
+        }
+        return best;
+    }
+
+    return -1;
+}
+
+bool scheduler::executeTick()
+{
+    if (simulationFinished || processes.empty())
+    {
+        simulationFinished = true;
+        return false;
+    }
+
+    // Check for new arrivals at current tick
+    checkArrivals();
+
+    // Select process to execute
+    int selected = selectNextProcessIndex();
+
+    // Case 1: CPU is IDLE
+    if (selected == -1)
+    {
+        currentPid = -1;
+        currentIndex = -1;
+        previousPid = -1;
+
+        // Check if all processes are finished
+        bool allDone = true;
+        for (const auto& proc : processes)
+        {
+            if (proc.getState() != Process_State::TERMINATED)
+            {
+                allDone = false;
+                break;
+            }
+        }
+
+        if (allDone)
+        {
+            simulationFinished = true;
+            return false;
+        }
+
+        time++;
+        return true;
+    }
+
+    // Case 2: Process is running
+    currentIndex = selected;
+    process& current = processes[currentIndex];
+
+    if (current.getStartTime() == -1)
+    {
+        current.setStartTime(time);
+        current.setResponseTime(time - current.getArrival());
+    }
+
+    recordContextSwitch(current.getPid());
+    current.setState(Process_State::RUNNING);
+    currentPid = current.getPid();
+
+    int segmentStart = time;
+    current.setRemainingTime(current.getRemainingTime() - 1);
+    currentSliceTime++;
+    time++;
+
+    // Update Gantt segments
+    if (!results.empty() && results.back().pid == current.getPid() && results.back().endtime == segmentStart)
+    {
+        results.back().endtime = time;
+    }
+    else
+    {
+        scheduleResult seg;
+        seg.pid = current.getPid();
+        seg.starttime = segmentStart;
+        seg.endtime = time;
+        results.push_back(seg);
+    }
+
+    // Check if process finished on this tick
+    if (current.getRemainingTime() == 0)
+    {
+        current.setEndTime(time);
+        int turnaround = time - current.getArrival();
+        int waiting = turnaround - current.getBurst();
+
+        current.setTurnaroundTime(turnaround);
+        current.setWaitingTime(waiting);
+        current.setState(Process_State::TERMINATED);
+
+        currentIndex = -1;
+        currentSliceTime = 0;
+        currentPid = -1;
+    }
+
+    // Enqueue arrivals that arrived at the newly reached time
+    checkArrivals();
+
+    // Check if all processes have completed
+    bool allCompleted = true;
+    for (const auto& proc : processes)
+    {
+        if (proc.getState() != Process_State::TERMINATED)
+        {
+            allCompleted = false;
+            break;
+        }
+    }
+
+    if (allCompleted)
+    {
+        simulationFinished = true;
+    }
+
+    return true;
+}
+
+bool scheduler::isSimulationFinished() const
+{
+    return simulationFinished;
+}
+
+int scheduler::getCurrentPid() const
+{
+    return currentPid;
+}
+
+SchedulingAlgorithm scheduler::getCurrentAlgorithm() const
+{
+    return currentAlgorithm;
+}
+
 void scheduler::reset()
 {
     time = 0;
     results.clear();
+    contextSwitches.clear();
+    previousPid = -1;
+    currentPid = -1;
+    currentAlgorithm = SchedulingAlgorithm::NONE;
+    quantum = 1;
+    currentSliceTime = 0;
+    currentIndex = -1;
+    simulationFinished = true;
     rqueue = Ready_queue();
 
     for (size_t i = 0; i < processes.size(); i++)
@@ -647,6 +1030,16 @@ const std::vector<process>& scheduler::getProcesses() const
 const std::vector<scheduleResult>& scheduler::getResults() const
 {
     return results;
+}
+
+const std::vector<contextSwitch>& scheduler::getContextSwitches() const
+{
+    return contextSwitches;
+}
+
+int scheduler::getContextSwitchCount() const
+{
+    return static_cast<int>(contextSwitches.size());
 }
 
 bool scheduler::isEmpty() const

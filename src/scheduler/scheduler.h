@@ -1,5 +1,4 @@
 #ifndef SCHEDULER_H
-
 #define SCHEDULER_H
 
 #include "../process/process.h"
@@ -9,52 +8,112 @@
 
 using namespace std;
 
-struct scheduleResult {
-  int pid;
-  int starttime;
-  int endtime;
+struct scheduleResult
+{
+    int pid;
+    int starttime;
+    int endtime;
 };
 
-class scheduler {
+struct contextSwitch
+{
+    int fromPid;
+    int toPid;
+    int time;
+};
+
+enum class SchedulingAlgorithm
+{
+    NONE,
+    FCFS,
+    SJF,
+    SRTF,
+    ROUND_ROBIN,
+    PRIORITY
+};
+
+class scheduler
+{
 private:
-  // all the process created in the vector
-  vector<process> processes;
-  // processes is pushed in to the queue
-  Ready_queue rqueue;
-  // current cpu timing
-  int time;
-  // finished processes are stored here
-  vector<scheduleResult> results;
+    // All processes loaded into scheduler
+    vector<process> processes;
+
+    // Ready queue
+    Ready_queue rqueue;
+
+    // Current simulated scheduler time
+    int time;
+
+    // Completed execution segments
+    vector<scheduleResult> results;
+
+    // Context switches
+    vector<contextSwitch> contextSwitches;
+
+    // Previously running process
+    int previousPid;
+
+    // Currently running process (-1 for idle)
+    int currentPid;
+
+    // Algorithm being used for step-by-step simulation
+    SchedulingAlgorithm currentAlgorithm;
+
+    // Round Robin quantum
+    int quantum;
+
+    // Time spent in current quantum slice
+    int currentSliceTime;
+
+    // Index of current process
+    int currentIndex;
+
+    // Whether simulation has completed
+    bool simulationFinished;
+
+    // Record a context switch
+    void recordContextSwitch(int newPid);
+
+    // Private helpers for single-tick selection
+    void checkArrivals();
+    int selectNextProcessIndex();
 
 public:
-  // constructor
-  scheduler();
-  // processes are added into scheduler
-  void addprocess(const process &p);
-  // scheduling of first come first serve is done
-  void runFCFS();
-  //for sjf
-  void runSJF();
-  // for shortest remaining job first preemative schedulling
-  void runSRTF();
-  //for round robin
-  void runRoundRobin(int quantum);
-  //for priority scheduuling
-  void runPriority();
-  // reset is done for the scheduling process
-  void reset();
-  // get cpu current running time
-  int get_current_time() const;
-  // all the processes present in the scheduler
-  const vector<process> &getProcesses() const;
-  // all the processes finished
-  const vector<scheduleResult> &getResults() const;
-  // ready queue is empty or not
-  bool isEmpty() const;
-  // check if scheduler has a process with specific pid
-  bool hasPID(int pid) const;
-  // size of the queue
-  int size() const;
+    scheduler();
+
+    // Process management
+    void addprocess(const process& p);
+    void loadProcesses(const vector<process>& procs);
+    void clearProcesses();
+
+    // Complete batch scheduling simulations
+    void runFCFS();
+    void runSJF();
+    void runSRTF();
+    void runRoundRobin(int quantum);
+    void runPriority();
+
+    // Step-by-step simulation
+    void startSimulation(SchedulingAlgorithm algorithm, int rrQuantum = 1);
+    bool executeTick();
+    bool isSimulationFinished() const;
+    int getCurrentPid() const;
+    SchedulingAlgorithm getCurrentAlgorithm() const;
+
+    // Reset
+    void reset();
+
+    // Information
+    int get_current_time() const;
+    const vector<process>& getProcesses() const;
+    const vector<scheduleResult>& getResults() const;
+    bool isEmpty() const;
+    bool hasPID(int pid) const;
+    int size() const;
+
+    // Context switch information
+    const vector<contextSwitch>& getContextSwitches() const;
+    int getContextSwitchCount() const;
 };
 
 #endif
