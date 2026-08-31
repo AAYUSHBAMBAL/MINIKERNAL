@@ -24,6 +24,7 @@ bool kernal::terminateProcess(int pid)
     {
         currentPid = -1;
     }
+    memoryManager.deallocate(pid);
     return processManager.terminateProcess(pid);
 }
 
@@ -33,6 +34,7 @@ bool kernal::removeProcess(int pid)
     {
         currentPid = -1;
     }
+    memoryManager.deallocate(pid);
     return processManager.removeProcess(pid);
 }
 
@@ -234,10 +236,42 @@ const scheduler& kernal::getScheduler() const
     return sched;
 }
 
+MemoryManager& kernal::getMemoryManager()
+{
+    return memoryManager;
+}
+
+const MemoryManager& kernal::getMemoryManager() const
+{
+    return memoryManager;
+}
+
+bool kernal::allocateMemory(int pid, int size, AllocationStrategy strategy)
+{
+    return memoryManager.allocate(pid, size, strategy);
+}
+
+bool kernal::deallocateMemory(int pid)
+{
+    return memoryManager.deallocate(pid);
+}
+
+VFS& kernal::getVFS()
+{
+    return vfs;
+}
+
+const VFS& kernal::getVFS() const
+{
+    return vfs;
+}
+
 void kernal::reset()
 {
     processManager.clear();
     timer.reset();
     sched.clearProcesses();
+    memoryManager.reset();
+    vfs.reset();
     currentPid = -1;
 }

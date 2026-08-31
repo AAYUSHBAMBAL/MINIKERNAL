@@ -16,4 +16,24 @@ add_executable(MiniKERNAL
         src/gantt/gantt.cpp
         src/timer/timer.cpp
         src/shell/shell.cpp
+        src/memory/memory_manager.cpp
+        src/memory/memory_Block.cpp
+        src/vfs/vfs_node.cpp
+        src/vfs/vfs_file.cpp
+        src/vfs/vfs_dir.cpp
+        src/vfs/vfs.cpp
+)
+
+add_executable(test_memory
+        tests/test_memory.cpp
+        src/memory/memory_Block.cpp
+        src/memory/memory_manager.cpp
+)
+
+add_executable(test_vfs
+        tests/test_vfs.cpp
+        src/vfs/vfs_node.cpp
+        src/vfs/vfs_file.cpp
+        src/vfs/vfs_dir.cpp
+        src/vfs/vfs.cpp
 )

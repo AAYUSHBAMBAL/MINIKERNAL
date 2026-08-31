@@ -5,6 +5,8 @@
 #include "../process/process_manager.h"
 #include "../scheduler/scheduler.h"
 #include "../timer/timer.h"
+#include "../memory/memory_manager.h"
+#include "../vfs/vfs.h"
 
 class kernal
 {
@@ -17,6 +19,12 @@ private:
 
     // CPU scheduler
     scheduler sched;
+
+    // Physical Memory Manager
+    MemoryManager memoryManager;
+
+    // Virtual File System
+    VFS vfs;
 
     // PID of the process currently using the CPU (-1 for idle)
     int currentPid;
@@ -68,6 +76,15 @@ public:
 
     scheduler& getScheduler();
     const scheduler& getScheduler() const;
+
+    MemoryManager& getMemoryManager();
+    const MemoryManager& getMemoryManager() const;
+
+    VFS& getVFS();
+    const VFS& getVFS() const;
+
+    bool allocateMemory(int pid, int size, AllocationStrategy strategy = AllocationStrategy::FIRST_FIT);
+    bool deallocateMemory(int pid);
 
     // Reset the entire Kernel state
     void reset();
